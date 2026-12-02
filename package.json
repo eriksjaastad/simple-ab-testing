@@ -1,0 +1,15 @@
+{
+  "name": "site-tracking",
+  "version": "0.1.0",
+  "description": "Fixed conversion events for GA4 and PostHog, and server-side A/B assignment.",
+  "license": "MIT",
+  "type": "module",
+  "engines": { "node": ">=18.17" },
+  "exports": {
+    ".": { "types": "./src/browser.d.ts", "default": "./src/browser.js" },
+    "./server": { "types": "./src/server.d.ts", "default": "./src/server.js" }
+  },
+  "files": ["src", "templates"],
+  "scripts": { "test": "node --test" },
+  "sideEffects": false
+}
