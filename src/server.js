@@ -40,7 +40,8 @@ export async function experiment(key, visitor, opts = {}) {
   if (!apiKey || !key || !visitor) return 'control';
   let variant;
   try {
-    const res = await post(`${host}/flags?v=2`, { api_key: apiKey, distinct_id: visitor }, opts);
+    const res = await post(`${host}/flags/?v=2`,
+      { token: apiKey, distinct_id: visitor, evaluation_runtime: 'server' }, opts);
     const data = await res.json();
     if (data.quotaLimited?.includes('feature_flags')) return 'control';
     variant = data.flags?.[key]?.variant;
@@ -56,10 +57,12 @@ export async function experiment(key, visitor, opts = {}) {
   return variant;
 }
 
+// The same /batch/ request posthog-node sends, with one event in it.
 async function capture(event, distinctId, properties, opts) {
   const { apiKey, host = POSTHOG_HOST } = opts;
   try {
-    await post(`${host}/i/v0/e/`, { api_key: apiKey, event, distinct_id: distinctId, properties }, opts);
+    await post(`${host}/batch/`,
+      { api_key: apiKey, batch: [{ event, distinct_id: distinctId, properties }] }, opts);
     return 'sent';
   } catch (err) {
     console.warn(`site-tracking: PostHog ${event} failed`, err);

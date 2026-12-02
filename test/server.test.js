@@ -17,12 +17,12 @@ const quiet = (t) => t.mock.method(console, 'warn', () => {});
 test('experiment returns the PostHog variant and sends the exposure', async () => {
   const { fetch, calls } = fakeFetch((url) => (url.includes('/flags') ? flags('test') : json({})));
   assert.equal(await experiment('landing-hero', 'v1', { apiKey: 'phc_x', fetch }), 'test');
-  assert.equal(calls[0].url, `${POSTHOG_HOST}/flags?v=2`);
-  assert.deepEqual(calls[0].body, { api_key: 'phc_x', distinct_id: 'v1' });
+  assert.equal(calls[0].url, `${POSTHOG_HOST}/flags/?v=2`);
+  assert.deepEqual(calls[0].body, { token: 'phc_x', distinct_id: 'v1', evaluation_runtime: 'server' });
   assert.ok(calls[0].signal instanceof AbortSignal);
-  assert.equal(calls[1].url, `${POSTHOG_HOST}/i/v0/e/`);
-  assert.deepEqual(calls[1].body, { api_key: 'phc_x', event: '$feature_flag_called', distinct_id: 'v1',
-    properties: { $feature_flag: 'landing-hero', $feature_flag_response: 'test' } });
+  assert.equal(calls[1].url, `${POSTHOG_HOST}/batch/`);
+  assert.deepEqual(calls[1].body, { api_key: 'phc_x', batch: [{ event: '$feature_flag_called', distinct_id: 'v1',
+    properties: { $feature_flag: 'landing-hero', $feature_flag_response: 'test' } }] });
 });
 
 test('experiment hands the exposure to waitUntil instead of awaiting it', async () => {
@@ -71,8 +71,8 @@ test('trackServer sends purchase to GA4 and PostHog with the visitor ids', async
   const ga = calls.find((c) => c.url.startsWith('https://www.google-analytics.com/mp/collect?'));
   assert.equal(new URL(ga.url).searchParams.get('measurement_id'), 'G-TEST');
   assert.deepEqual(ga.body, { client_id: '1.2', events: [{ name: 'purchase', params }] });
-  const ph = calls.find((c) => c.url === `${POSTHOG_HOST}/i/v0/e/`);
-  assert.deepEqual(ph.body, { api_key: 'phc_x', event: 'purchase', distinct_id: 'v1', properties: params });
+  const ph = calls.find((c) => c.url === `${POSTHOG_HOST}/batch/`);
+  assert.deepEqual(ph.body, { api_key: 'phc_x', batch: [{ event: 'purchase', distinct_id: 'v1', properties: params }] });
 });
 
 test('trackServer skips a vendor with no config or no id, and reports a failure', async (t) => {

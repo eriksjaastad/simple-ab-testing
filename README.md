@@ -88,7 +88,7 @@ await trackServer('purchase', { transaction_id: 'pi_123', value: 19, currency: '
 // -> { ga4: 'sent' | 'skipped' | 'failed', posthog: 'sent' | 'skipped' | 'failed' }
 ```
 
-- `experiment()` asks PostHog's `/flags` endpoint, which hashes the visitor id, so a
+- `experiment()` asks PostHog's `/flags` endpoint (as a server runtime), which hashes the visitor id, so a
   visitor keeps their variant. Each request has a 1.5 s timeout (`timeoutMs`). When
   PostHog assigned the variant, it also sends the `$feature_flag_called` exposure the
   experiment counts; pass `waitUntil` so that send does not delay the page.
