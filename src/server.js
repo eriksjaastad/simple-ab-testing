@@ -46,7 +46,7 @@ export async function experiment(key, visitor, opts = {}) {
     if (data.quotaLimited?.includes('feature_flags')) return 'control';
     variant = data.flags?.[key]?.variant;
   } catch (err) {
-    console.warn(`easy-tracking: experiment ${key} fell back to control`, err);
+    console.warn(`simple-ab-testing: experiment ${key} fell back to control`, err);
     return 'control';
   }
   if (variant !== 'control' && variant !== 'test') return 'control';
@@ -65,7 +65,7 @@ async function capture(event, distinctId, properties, opts) {
       { api_key: apiKey, batch: [{ event, distinct_id: distinctId, properties }] }, opts);
     return 'sent';
   } catch (err) {
-    console.warn(`easy-tracking: PostHog ${event} failed`, err);
+    console.warn(`simple-ab-testing: PostHog ${event} failed`, err);
     return 'failed';
   }
 }
@@ -84,9 +84,9 @@ async function capture(event, distinctId, properties, opts) {
  * @returns {Promise<{ ga4: Status, posthog: Status }>} Status is 'sent' | 'skipped' | 'failed'
  */
 export async function trackServer(event, params, ids = {}, opts = {}) {
-  if (!SERVER_EVENTS.has(event)) throw new TypeError(`easy-tracking: ${event} is not a server event`);
+  if (!SERVER_EVENTS.has(event)) throw new TypeError(`simple-ab-testing: ${event} is not a server event`);
   const found = problems(event, params);
-  if (found.length) throw new TypeError(`easy-tracking: ${found.join('; ')}`);
+  if (found.length) throw new TypeError(`simple-ab-testing: ${found.join('; ')}`);
   const { ga4, posthog } = opts;
   const ga4Send = async () => {
     if (!ga4?.measurementId || !ga4?.apiSecret || !ids.clientId) return 'skipped';
@@ -96,7 +96,7 @@ export async function trackServer(event, params, ids = {}, opts = {}) {
         { client_id: ids.clientId, events: [{ name: event, params: { ...params } }] }, opts);
       return 'sent';
     } catch (err) {
-      console.warn(`easy-tracking: GA4 ${event} failed`, err);
+      console.warn(`simple-ab-testing: GA4 ${event} failed`, err);
       return 'failed';
     }
   };
