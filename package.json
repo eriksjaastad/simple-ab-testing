@@ -1,13 +1,13 @@
 {
-  "name": "@eriksjaastad/site-tracking",
-  "version": "0.1.0",
+  "name": "@eriksjaastad/easy-tracking",
+  "version": "0.3.0",
   "description": "Fixed conversion events for GA4 and PostHog, and server-side A/B assignment.",
   "keywords": ["analytics", "ga4", "posthog", "ab-testing", "experiments", "conversion-tracking", "vercel-edge"],
   "author": "Erik Sjaastad",
   "license": "MIT",
-  "repository": { "type": "git", "url": "git+https://github.com/eriksjaastad/site-tracking.git" },
-  "homepage": "https://github.com/eriksjaastad/site-tracking#readme",
-  "bugs": { "url": "https://github.com/eriksjaastad/site-tracking/issues" },
+  "repository": { "type": "git", "url": "git+https://github.com/eriksjaastad/easy-tracking.git" },
+  "homepage": "https://github.com/eriksjaastad/easy-tracking#readme",
+  "bugs": { "url": "https://github.com/eriksjaastad/easy-tracking/issues" },
   "type": "module",
   "engines": { "node": ">=18.17" },
   "exports": {
