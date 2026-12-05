@@ -95,6 +95,17 @@ button.addEventListener('click', () => track('cta_click', { cta: 'hero_start', p
 const { clientId, distinctId } = visitorIds();
 ```
 
+By default these use `window.gtag` and `window.posthog`. PostHog's `<script>` snippet sets
+`window.posthog`, but `import posthog from 'posthog-js'` does not, so with the npm package
+pass your client in:
+
+```js
+import posthog from 'posthog-js';
+
+track('cta_click', { cta: 'hero_start', page: '/' }, { posthog });
+const { clientId, distinctId } = visitorIds({ posthog });
+```
+
 `track()` returns which vendors took the event, for example `{ ga4: true, posthog: false }`
 when PostHog is blocked.
 
@@ -114,6 +125,9 @@ const result = await trackServer('purchase',
   });
 // result: { ga4: 'sent' | 'skipped' | 'failed', posthog: 'sent' | 'skipped' | 'failed' }
 ```
+
+Both default to PostHog US Cloud. For EU Cloud, pass `host: 'https://eu.i.posthog.com'` in
+`experiment()`'s options and in `posthog: { apiKey, host }`.
 
 The environment variable names above are only an example: the package itself reads no
 environment variables. You pass keys in; keep them in your host's environment, not in code.
@@ -150,16 +164,20 @@ anyway), but keeping them in the environment too keeps things tidy.
    create a project, and tell you its project API key (`phc_...`) and whether it is in US
    or EU Cloud.
 6. **You: add PostHog to the pages.** Load `posthog-js` and call `posthog.init` with the
-   key (and `api_host: 'https://eu.i.posthog.com'` for EU Cloud).
-   *Check:* the browser console shows `posthog.get_distinct_id()` returns a string, and the
-   visit appears in PostHog's Activity view.
+   key (and `api_host: 'https://eu.i.posthog.com'` for EU Cloud). If you import it from
+   npm rather than using PostHog's `<script>` snippet, pass the client to every `track()`
+   and `visitorIds()` call as `{ posthog }` (see [Browser](#browser)): the npm import does
+   not set `window.posthog`.
+   *Check:* a tracked click returns `posthog: true` from `track()`, `visitorIds()` returns a
+   `distinctId`, and the click appears in PostHog's Activity view.
 7. **Human: GA4 API secret** (only for server-sent `sign_up` or `purchase`). Ask them to
    open GA4 Admin, Data streams, the site's stream, Measurement Protocol API secrets,
    create one, and add it to the host's environment (for example as `GA4_API_SECRET`)
    along with the Measurement ID and PostHog key.
 8. **You: send server events.** Pass `visitorIds()` from the browser through the sign-up
    form or checkout, and call `trackServer()` where the server confirms the sign-up or
-   payment, reading keys from the environment.
+   payment, reading keys from the environment. For EU Cloud, pass
+   `posthog: { apiKey, host: 'https://eu.i.posthog.com' }`.
    *Check:* a test sign-up returns `{ ga4: 'sent', posthog: 'sent' }` (or `'skipped'` for a
    vendor you left out), and the event appears in GA4's Realtime report and PostHog's
    Activity view. `'sent'` alone is not proof for GA4: it accepts requests it later drops.
@@ -171,11 +189,17 @@ anyway), but keeping them in the environment too keeps things tidy.
    *Check:* with the key in `POSTHOG_KEY` in your shell,
    `curl -s 'https://us.i.posthog.com/flags/?v=2' -H 'content-type: application/json' -d "{\"token\":\"$POSTHOG_KEY\",\"distinct_id\":\"setup-check\"}"`
    shows the flag key with `"variant": "control"` or `"test"` (use `eu.i.posthog.com` for
-   EU Cloud). This asks PostHog directly and records nothing.
+   EU Cloud). This asks PostHog directly and sends no event.
 10. **You: add the middleware.** Follow [The middleware template](#the-middleware-template):
-    copy it, set `matcher`, `EXPERIMENT` and `TEST_PAGE`, build the test page, and start
-    PostHog in the browser with the `vid` cookie as its distinct id. Then deploy.
-    *Check:* `curl -sI https://<the site>/ | grep -i set-cookie` shows a `vid=` cookie.
+    copy it, set `matcher`, `EXPERIMENT`, `TEST_PAGE` and (for EU Cloud) `POSTHOG_HOST`,
+    build the test page, and start PostHog in the browser with the `vid` cookie as its
+    distinct id, on the same host. Then deploy.
+    *Check:* a `vid=` cookie alone is not proof (the middleware sets it even without a key),
+    so check a real assignment. Make a lowercase UUID (`uuidgen | tr A-Z a-z`) and run the
+    step 9 `curl` with it as `distinct_id`, repeating with new UUIDs until one gets
+    `"test"`. Then `curl -s -H 'Cookie: vid=<that uuid>' https://<the site>/` must return
+    the test page, and PostHog's Activity view shows a `$feature_flag_called` event for
+    that id. If it returns the normal page, the key or host in Vercel is wrong.
 
 When you're done, tell your human what you set up, which checks passed, and anything you
 skipped.
@@ -241,15 +265,16 @@ Copy `templates/middleware.js` to the site's root as `middleware.js`, then
 1. sets a stable visitor-id cookie (`vid`, a random UUID, one year, `SameSite=Lax; Secure`,
    not `HttpOnly` so the page can read it),
 2. calls `experiment()` before the page renders, with the PostHog key from the
-   `NEXT_PUBLIC_POSTHOG_KEY` environment variable,
+   `NEXT_PUBLIC_POSTHOG_KEY` environment variable and the host in `POSTHOG_HOST`,
 3. rewrites `/` to `/index-test.html` for `test`; `control` gets the normal page.
 
 Edit the constants at the top of the file for your site: `matcher` (the page under test),
-`EXPERIMENT` (the flag key, `landing-hero` in the template) and `TEST_PAGE`. Each variant
+`EXPERIMENT` (the flag key, `landing-hero` in the template), `TEST_PAGE`, and
+`POSTHOG_HOST` (US Cloud in the template; set `https://eu.i.posthog.com` for EU Cloud). Each variant
 page sends its own `experiment_view`.
 
 Start PostHog in the browser with the same visitor id, so the browser, the experiment and
-server-sent events are one person:
+server-sent events are one person (use `https://eu.i.posthog.com` for EU Cloud):
 
 ```js
 const vid = document.cookie.match(/(?:^|;\s*)vid=([^;]+)/)?.[1];

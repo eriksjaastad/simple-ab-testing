@@ -10,6 +10,7 @@ export const config = { matcher: ['/'] }; // the page under test
 
 const EXPERIMENT = 'landing-hero'; // the PostHog feature flag key
 const TEST_PAGE = '/index-test.html'; // the test variant; control is the normal page
+const POSTHOG_HOST = 'https://us.i.posthog.com'; // EU Cloud: 'https://eu.i.posthog.com'
 const COOKIE = 'vid';
 const YEAR = 60 * 60 * 24 * 365;
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
@@ -24,6 +25,7 @@ export default async function middleware(request) {
   const visitor = known ?? crypto.randomUUID();
   const variant = await experiment(EXPERIMENT, visitor, {
     apiKey: process.env.NEXT_PUBLIC_POSTHOG_KEY,
+    host: POSTHOG_HOST,
     waitUntil,
   });
   // Not HttpOnly: the page passes this id to posthog.init as bootstrap.distinctID.
