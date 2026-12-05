@@ -1,11 +1,53 @@
-# site-tracking
+# easy-tracking
 
-A small, dependency-free way to send the same handful of conversion events to GA4 and
-PostHog from every site you run, and to pick an A/B variant on the server before the
-page renders, with `control` as the safe answer whenever anything goes wrong.
+Send the same handful of conversion events (a button click, a sign-up, a purchase) to
+GA4 and PostHog from every site you run, and run simple A/B tests that pick the version
+on the server, before the page shows, so visitors never see it flicker. When anything goes
+wrong, the visitor just gets your normal page.
 
-It runs in browsers, Node 18.17+ and Vercel Edge. It has zero runtime dependencies, ships
-plain ES modules with hand-written TypeScript types, and needs no build step.
+It's small: zero runtime dependencies, plain ES modules, hand-written TypeScript types and
+no build step. It runs in browsers, Node 18.17+ and Vercel Edge.
+
+## Before you start: what you'll need
+
+Check this list first so you don't hit a wall halfway through. Only the first group is
+needed for everything; the rest depends on which parts you want.
+
+**Always**
+
+- A JavaScript site with a bundler that resolves bare imports (Vite, Next.js, Astro,
+  webpack and similar), since you'll write `import ... from '@eriksjaastad/easy-tracking'`.
+  ES modules only; there is no CommonJS build.
+- Node 18.17 or later where your server code runs (or any runtime with `fetch` and
+  `AbortSignal.timeout`, such as Vercel Edge).
+- The site live at an HTTPS address. Your own domain is nice but the code doesn't need
+  one; a host's address such as `your-site.vercel.app` works. GA4 asks for the site's
+  URL when you set it up, so have the address you'll use ready.
+
+**For page events in GA4** (`track()` in the browser)
+
+- A Google Analytics 4 property with a web data stream, and its **Measurement ID**
+  (looks like `G-XXXXXXXXXX`), so you can add Google's `gtag.js` snippet to your pages.
+
+**For sign-up and purchase events sent from your server** (`trackServer()`)
+
+- The same GA4 Measurement ID plus a **Measurement Protocol API secret** (created in
+  GA4 under Admin, Data streams, your stream). This one is a real secret.
+- For PostHog's copy of those events, a PostHog project API key (below).
+
+**For PostHog and A/B tests** (`track()` to PostHog, and `experiment()`)
+
+- A PostHog account and its **project API key** (starts with `phc_`). US Cloud is the
+  default; EU Cloud works too, you pass its host.
+- `posthog-js` loaded in your pages.
+
+**For the ready-made A/B test middleware** (`templates/middleware.js`)
+
+- The site hosted on **Vercel**, and `@vercel/functions` installed.
+
+GA4 and PostHog are each optional: `track()` and `trackServer()` work with just one of
+them and skip the other quietly. Without a PostHog key, `experiment()` always answers
+`'control'`.
 
 ## What it does
 
@@ -26,27 +68,17 @@ plain ES modules with hand-written TypeScript types, and needs no build step.
 - **`templates/middleware.js`**, a Vercel Edge Middleware you copy into a static site so
   it gets a server step that assigns the variant before the page renders.
 
-## Requirements
-
-- Node 18.17 or later (or any runtime with `fetch` and `AbortSignal.timeout`, such as
-  Vercel Edge). ES modules only; there is no CommonJS build.
-- In the browser, a bundler that resolves bare imports (`import ... from '@eriksjaastad/site-tracking'`).
-- GA4: the `gtag.js` snippet in the page; for server events, a Measurement ID and a
-  Measurement Protocol API secret.
-- PostHog: `posthog-js` in the page and a project API key. US Cloud is the default; EU
-  Cloud works by passing `host`.
-- For the middleware template: a site hosted on Vercel and `@vercel/functions`.
-
 ## Install
 
 The package is not on npm. Install it from GitHub, pinned to a version tag:
 
 ```
-npm install github:eriksjaastad/site-tracking#v0.2.0
+npm install github:eriksjaastad/easy-tracking#v0.3.0
 ```
 
 Every change a caller could notice ships as a new tag, and a tag is never moved, so a
-pinned install does not change under you.
+pinned install does not change under you. npm fetches it with your own Git setup, so it
+installs for anyone who can read this repository.
 
 ## Quick start
 
@@ -55,7 +87,7 @@ pinned install does not change under you.
 Load GA4 (`gtag.js`) and `posthog-js` as usual, then:
 
 ```js
-import { track, visitorIds } from '@eriksjaastad/site-tracking';
+import { track, visitorIds } from '@eriksjaastad/easy-tracking';
 
 button.addEventListener('click', () => track('cta_click', { cta: 'hero_start', page: '/' }));
 
@@ -69,7 +101,7 @@ when PostHog is blocked.
 ### Server
 
 ```js
-import { experiment, trackServer } from '@eriksjaastad/site-tracking/server';
+import { experiment, trackServer } from '@eriksjaastad/easy-tracking/server';
 
 const variant = await experiment('landing-hero', visitorId, { apiKey: process.env.POSTHOG_KEY });
 
@@ -85,6 +117,68 @@ const result = await trackServer('purchase',
 
 The environment variable names above are only an example: the package itself reads no
 environment variables. You pass keys in; keep them in your host's environment, not in code.
+
+## For AI agents
+
+Hello, agent. If your human said "set this up, what do you need from me?", this section
+is for you. Work through the steps in order, skip the ones for parts your human doesn't
+want, and don't move on until a step's check passes. Steps marked **Human** need your
+human; everything else you can do yourself.
+
+**About secrets.** Keys go in the host's environment variables or a secrets manager, never
+in code, commits or chat. Ask your human to paste a secret straight into the host's
+settings or their secrets manager themselves, not into the conversation. The GA4
+Measurement Protocol API secret is a real secret and must stay on the server. The GA4
+Measurement ID and the PostHog project key are not secret (they end up in the page
+anyway), but keeping them in the environment too keeps things tidy.
+
+1. **You: check the site.** Confirm it uses ES modules and a bundler that resolves bare
+   imports, and that its server code runs on Node 18.17+ or Vercel Edge.
+   *Check:* `node --version` prints `v18.17.0` or later.
+2. **You: install.** Run the install line above in the site's folder.
+   *Check:* from that folder,
+   `node --input-type=module -e "const m = await import('@eriksjaastad/easy-tracking/server'); console.log(typeof m.trackServer)"`
+   prints `function`.
+3. **Human: GA4.** Ask them to sign in at analytics.google.com, create a GA4 property
+   with a web data stream for the site's address, and send you the Measurement ID
+   (`G-...`). It is not secret.
+4. **You: add GA4 to the pages.** Add Google's `gtag.js` snippet with that ID, then call
+   `track()` where the events happen (see [The events](#the-events)).
+   *Check:* on the live site, the browser console shows `typeof gtag` is `'function'`,
+   and a click on a tracked button shows up in GA4's Realtime report.
+5. **Human: PostHog** (only for PostHog or A/B tests). Ask them to sign up at posthog.com,
+   create a project, and tell you its project API key (`phc_...`) and whether it is in US
+   or EU Cloud.
+6. **You: add PostHog to the pages.** Load `posthog-js` and call `posthog.init` with the
+   key (and `api_host: 'https://eu.i.posthog.com'` for EU Cloud).
+   *Check:* the browser console shows `posthog.get_distinct_id()` returns a string, and the
+   visit appears in PostHog's Activity view.
+7. **Human: GA4 API secret** (only for server-sent `sign_up` or `purchase`). Ask them to
+   open GA4 Admin, Data streams, the site's stream, Measurement Protocol API secrets,
+   create one, and add it to the host's environment (for example as `GA4_API_SECRET`)
+   along with the Measurement ID and PostHog key.
+8. **You: send server events.** Pass `visitorIds()` from the browser through the sign-up
+   form or checkout, and call `trackServer()` where the server confirms the sign-up or
+   payment, reading keys from the environment.
+   *Check:* a test sign-up returns `{ ga4: 'sent', posthog: 'sent' }` (or `'skipped'` for a
+   vendor you left out), and the event appears in GA4's Realtime report and PostHog's
+   Activity view. `'sent'` alone is not proof for GA4: it accepts requests it later drops.
+9. **Human: an experiment** (only for A/B tests). Ask them to create and launch an
+   experiment in PostHog with the variants `control` and `test`, and tell you its feature
+   flag key. For the middleware template, the site must be on Vercel, and the PostHog
+   project key goes in the Vercel project's environment variables as
+   `NEXT_PUBLIC_POSTHOG_KEY`.
+   *Check:* with the key in `POSTHOG_KEY` in your shell,
+   `curl -s 'https://us.i.posthog.com/flags/?v=2' -H 'content-type: application/json' -d "{\"token\":\"$POSTHOG_KEY\",\"distinct_id\":\"setup-check\"}"`
+   shows the flag key with `"variant": "control"` or `"test"` (use `eu.i.posthog.com` for
+   EU Cloud). This asks PostHog directly and records nothing.
+10. **You: add the middleware.** Follow [The middleware template](#the-middleware-template):
+    copy it, set `matcher`, `EXPERIMENT` and `TEST_PAGE`, build the test page, and start
+    PostHog in the browser with the `vid` cookie as its distinct id. Then deploy.
+    *Check:* `curl -sI https://<the site>/ | grep -i set-cookie` shows a `vid=` cookie.
+
+When you're done, tell your human what you set up, which checks passed, and anything you
+skipped.
 
 ## Configuration
 
@@ -211,6 +305,12 @@ entry points; `problems()` returns a list of problems, empty when the event may 
   not report whether it kept the event.
 - Not published to npm; install from a GitHub tag.
 
+## Companion package
+
+[`@eriksjaastad/easy-newsletter`](https://github.com/eriksjaastad/easy-newsletter) handles
+newsletter sign-ups and sending for the same kind of site. When someone joins your list,
+that's a good moment for `trackServer('sign_up', { method: 'newsletter' }, ...)`.
+
 ## Development
 
 ```
@@ -233,3 +333,9 @@ Issues and pull requests are welcome. Please keep to the rules the code already 
 ## License
 
 MIT. See [LICENSE](LICENSE).
+
+## Tell us what you think
+
+Tried it? We'd love to hear how it went, good or bad.
+[Open an issue](https://github.com/eriksjaastad/easy-tracking/issues) and tell us whether
+you like it, what tripped you up, or what you wish it did.
