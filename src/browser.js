@@ -14,7 +14,7 @@ function send(name, fn) {
     fn();
     return true;
   } catch (err) {
-    console.warn(`easy-tracking: ${name} failed`, err);
+    console.warn(`simple-ab-testing: ${name} failed`, err);
     return false;
   }
 }
@@ -30,7 +30,7 @@ function send(name, fn) {
 export function track(event, params, vendors = {}) {
   const found = problems(event, params);
   if (found.length) {
-    console.error(`easy-tracking: dropped ${found.join('; ')}`);
+    console.error(`simple-ab-testing: dropped ${found.join('; ')}`);
     return { ga4: false, posthog: false };
   }
   const gtag = vendors.gtag ?? globalThis.gtag;
@@ -56,7 +56,7 @@ export function visitorIds(vendors = {}) {
   try {
     distinctId = posthog?.get_distinct_id?.() || undefined;
   } catch (err) {
-    console.warn('easy-tracking: posthog.get_distinct_id failed', err);
+    console.warn('simple-ab-testing: posthog.get_distinct_id failed', err);
   }
   return { clientId: ga?.[1], distinctId };
 }

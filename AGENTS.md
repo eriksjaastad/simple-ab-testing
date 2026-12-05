@@ -1,15 +1,17 @@
-# AGENTS.md - easy-tracking
+# AGENTS.md - simple-ab-testing
 
 This is a public repo. Never add personal data, contact addresses, keys or the names of
 private projects: not in code, tests, fixtures, commits or docs.
 
-easy-tracking (`@eriksjaastad/easy-tracking`) is a shared package. Sites install it
-pinned to a version tag (`npm install github:eriksjaastad/easy-tracking#v0.3.0`), so
+simple-ab-testing (`@eriksjaastad/simple-ab-testing`) is a shared package. Sites install it
+pinned to a version tag (`npm install github:eriksjaastad/simple-ab-testing#v0.4.0`), so
 every change a caller can notice ships as a new tag, and a tag is never moved. Its
-companion is `@eriksjaastad/easy-newsletter` (github.com/eriksjaastad/easy-newsletter).
+companion is `@eriksjaastad/simple-newsletter` (github.com/eriksjaastad/simple-newsletter).
 
 The README's "For AI agents" section is a setup guide a beginner's agent follows; keep its
 steps and checks true to the code when behaviour changes.
+The README's accounts table states free-tier facts with a cited pricing page; re-check
+them against those pages when editing it, and write "check <link>" rather than guess.
 
 ## Rules the code keeps
 

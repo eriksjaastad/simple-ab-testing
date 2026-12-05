@@ -1,53 +1,49 @@
-# easy-tracking
+# simple-ab-testing
 
-Send the same handful of conversion events (a button click, a sign-up, a purchase) to
-GA4 and PostHog from every site you run, and run simple A/B tests that pick the version
-on the server, before the page shows, so visitors never see it flicker. When anything goes
-wrong, the visitor just gets your normal page.
+Run simple A/B tests on your site, and send the same handful of conversion events (a
+button click, a sign-up, a purchase) to GA4 and PostHog. The A/B version is picked on the
+server, before the page shows, so visitors never see it flicker. When anything goes wrong,
+the visitor just gets your normal page.
 
 It's small: zero runtime dependencies, plain ES modules, hand-written TypeScript types and
 no build step. It runs in browsers, Node 18.17+ and Vercel Edge.
 
-## Before you start: what you'll need
+## Before you start: accounts you'll need
 
-Check this list first so you don't hit a wall halfway through. Only the first group is
-needed for everything; the rest depends on which parts you want.
+Sign up for these first, so nothing catches you off guard halfway through. All of them
+have a free tier. Setup times are rough guesses for someone doing it the first time.
 
-**Always**
+| Account | Needed for | Free tier and its main limit | Setup time |
+|---|---|---|---|
+| An HTTPS address for the site | Everything | Free if you use your host's address (such as `your-site.vercel.app`). Your own domain is optional and costs a yearly fee that depends on the registrar and the ending; check your registrar. | 0 min with the host's address; about 15 min to buy a domain and point it at Vercel, plus however long DNS takes to update |
+| [Vercel](https://vercel.com) | The ready-made A/B middleware (`templates/middleware.js`) | Hobby plan is free: 1M CDN requests, 1M function invocations and 100 GB transfer a month. Go over and Vercel can pause it; in most cases you wait 30 days. **Hobby is for personal or non-commercial use only**; a site that sells needs Pro ($20 per developer seat a month).[^vercel] | About 10 min |
+| [PostHog](https://posthog.com) | A/B tests, and PostHog's copy of your events | Free: 1M events and 1M feature flag requests a month, no credit card. Experiments share the flag allowance. Each A/B page view uses one flag request, plus one exposure event when PostHog assigns a variant.[^posthog] | About 10 min |
+| [Google Analytics 4](https://analytics.google.com) | GA4's copy of your events (skip it if you only want PostHog) | Free.[^ga4] Standard properties keep detailed data for 2 or 14 months (you choose).[^ga4limits] | About 10 min |
+
+GA4 and PostHog are each optional for events: `track()` and `trackServer()` work with just
+one of them and skip the other quietly. A/B tests need PostHog: without a PostHog key,
+`experiment()` always answers `'control'`. The middleware template needs Vercel, but
+`experiment()` itself runs on any server with `fetch`.
+
+[^vercel]: Vercel [Hobby plan](https://vercel.com/docs/plans/hobby) and [terms, section "Hobby Plan"](https://vercel.com/legal/terms#hobby-plan); prices on [vercel.com/pricing](https://vercel.com/pricing). Checked December 2026.
+[^posthog]: [posthog.com/pricing](https://posthog.com/pricing). Checked December 2026.
+[^ga4]: [Google Analytics](https://marketingplatform.google.com/about/analytics/): "free of charge". Checked December 2026.
+[^ga4limits]: [GA4 standard and 360 limits](https://support.google.com/analytics/answer/11202874). Checked December 2026.
+
+## What else you'll need
 
 - A JavaScript site with a bundler that resolves bare imports (Vite, Next.js, Astro,
-  webpack and similar), since you'll write `import ... from '@eriksjaastad/easy-tracking'`.
+  webpack and similar), since you'll write `import ... from '@eriksjaastad/simple-ab-testing'`.
   ES modules only; there is no CommonJS build.
 - Node 18.17 or later where your server code runs (or any runtime with `fetch` and
   `AbortSignal.timeout`, such as Vercel Edge).
-- The site live at an HTTPS address. Your own domain is nice but the code doesn't need
-  one; a host's address such as `your-site.vercel.app` works. GA4 asks for the site's
-  URL when you set it up, so have the address you'll use ready.
-
-**For page events in GA4** (`track()` in the browser)
-
-- A Google Analytics 4 property with a web data stream, and its **Measurement ID**
-  (looks like `G-XXXXXXXXXX`), so you can add Google's `gtag.js` snippet to your pages.
-
-**For sign-up and purchase events sent from your server** (`trackServer()`)
-
-- The same GA4 Measurement ID plus a **Measurement Protocol API secret** (created in
-  GA4 under Admin, Data streams, your stream). This one is a real secret.
-- For PostHog's copy of those events, a PostHog project API key (below).
-
-**For PostHog and A/B tests** (`track()` to PostHog, and `experiment()`)
-
-- A PostHog account and its **project API key** (starts with `phc_`). US Cloud is the
-  default; EU Cloud works too, you pass its host.
-- `posthog-js` loaded in your pages.
-
-**For the ready-made A/B test middleware** (`templates/middleware.js`)
-
-- The site hosted on **Vercel**, and `@vercel/functions` installed.
-
-GA4 and PostHog are each optional: `track()` and `trackServer()` work with just one of
-them and skip the other quietly. Without a PostHog key, `experiment()` always answers
-`'control'`.
+- From PostHog, the **project API key** (starts with `phc_`) and whether the project is in
+  US Cloud (the default) or EU Cloud. Load `posthog-js` in your pages.
+- From GA4, if you use it: the **Measurement ID** (looks like `G-XXXXXXXXXX`) for Google's
+  `gtag.js` snippet, and, for sign-up and purchase events sent from your server, a
+  **Measurement Protocol API secret** (GA4 Admin, Data streams, your stream). That one is
+  a real secret.
+- For the middleware template: `@vercel/functions` installed in the site.
 
 ## What it does
 
@@ -73,7 +69,7 @@ them and skip the other quietly. Without a PostHog key, `experiment()` always an
 The package is not on npm. Install it from GitHub, pinned to a version tag:
 
 ```
-npm install github:eriksjaastad/easy-tracking#v0.3.0
+npm install github:eriksjaastad/simple-ab-testing#v0.4.0
 ```
 
 Every change a caller could notice ships as a new tag, and a tag is never moved, so a
@@ -87,7 +83,7 @@ installs for anyone who can read this repository.
 Load GA4 (`gtag.js`) and `posthog-js` as usual, then:
 
 ```js
-import { track, visitorIds } from '@eriksjaastad/easy-tracking';
+import { track, visitorIds } from '@eriksjaastad/simple-ab-testing';
 
 button.addEventListener('click', () => track('cta_click', { cta: 'hero_start', page: '/' }));
 
@@ -112,7 +108,7 @@ when PostHog is blocked.
 ### Server
 
 ```js
-import { experiment, trackServer } from '@eriksjaastad/easy-tracking/server';
+import { experiment, trackServer } from '@eriksjaastad/simple-ab-testing/server';
 
 const variant = await experiment('landing-hero', visitorId, { apiKey: process.env.POSTHOG_KEY });
 
@@ -137,7 +133,10 @@ environment variables. You pass keys in; keep them in your host's environment, n
 Hello, agent. If your human said "set this up, what do you need from me?", this section
 is for you. Work through the steps in order, skip the ones for parts your human doesn't
 want, and don't move on until a step's check passes. Steps marked **Human** need your
-human; everything else you can do yourself.
+human; everything else you can do yourself. Before step 1, show your human the
+[accounts table](#before-you-start-accounts-youll-need) and agree which accounts they'll
+create, so they know the costs and limits up front (Vercel's free plan is
+non-commercial only).
 
 **About secrets.** Keys go in the host's environment variables or a secrets manager, never
 in code, commits or chat. Ask your human to paste a secret straight into the host's
@@ -151,7 +150,7 @@ anyway), but keeping them in the environment too keeps things tidy.
    *Check:* `node --version` prints `v18.17.0` or later.
 2. **You: install.** Run the install line above in the site's folder.
    *Check:* from that folder,
-   `node --input-type=module -e "const m = await import('@eriksjaastad/easy-tracking/server'); console.log(typeof m.trackServer)"`
+   `node --input-type=module -e "const m = await import('@eriksjaastad/simple-ab-testing/server'); console.log(typeof m.trackServer)"`
    prints `function`.
 3. **Human: GA4.** Ask them to sign in at analytics.google.com, create a GA4 property
    with a web data stream for the site's address, and send you the Measurement ID
@@ -332,7 +331,7 @@ entry points; `problems()` returns a list of problems, empty when the event may 
 
 ## Companion package
 
-[`@eriksjaastad/easy-newsletter`](https://github.com/eriksjaastad/easy-newsletter) handles
+[`@eriksjaastad/simple-newsletter`](https://github.com/eriksjaastad/simple-newsletter) handles
 newsletter sign-ups and sending for the same kind of site. When someone joins your list,
 that's a good moment for `trackServer('sign_up', { method: 'newsletter' }, ...)`.
 
@@ -362,5 +361,5 @@ MIT. See [LICENSE](LICENSE).
 ## Tell us what you think
 
 Tried it? We'd love to hear how it went, good or bad.
-[Open an issue](https://github.com/eriksjaastad/easy-tracking/issues) and tell us whether
+[Open an issue](https://github.com/eriksjaastad/simple-ab-testing/issues) and tell us whether
 you like it, what tripped you up, or what you wish it did.
