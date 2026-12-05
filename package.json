@@ -1,5 +1,5 @@
 {
-  "name": "site-tracking",
+  "name": "@eriksjaastad/site-tracking",
   "version": "0.1.0",
   "description": "Fixed conversion events for GA4 and PostHog, and server-side A/B assignment.",
   "keywords": ["analytics", "ga4", "posthog", "ab-testing", "experiments", "conversion-tracking", "vercel-edge"],

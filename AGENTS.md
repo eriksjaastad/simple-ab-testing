@@ -4,7 +4,7 @@ This is a public repo. Never add personal data, contact addresses, keys or the n
 private projects: not in code, tests, fixtures, commits or docs.
 
 site-tracking is a shared package. Sites install it pinned to a version tag
-(`npm install github:eriksjaastad/site-tracking#v0.1.0`), so every change a caller
+(`npm install github:eriksjaastad/site-tracking#v0.2.0`), so every change a caller
 can notice ships as a new tag, and a tag is never moved.
 
 ## Rules the code keeps

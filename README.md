@@ -30,7 +30,7 @@ plain ES modules with hand-written TypeScript types, and needs no build step.
 
 - Node 18.17 or later (or any runtime with `fetch` and `AbortSignal.timeout`, such as
   Vercel Edge). ES modules only; there is no CommonJS build.
-- In the browser, a bundler that resolves bare imports (`import ... from 'site-tracking'`).
+- In the browser, a bundler that resolves bare imports (`import ... from '@eriksjaastad/site-tracking'`).
 - GA4: the `gtag.js` snippet in the page; for server events, a Measurement ID and a
   Measurement Protocol API secret.
 - PostHog: `posthog-js` in the page and a project API key. US Cloud is the default; EU
@@ -42,7 +42,7 @@ plain ES modules with hand-written TypeScript types, and needs no build step.
 The package is not on npm. Install it from GitHub, pinned to a version tag:
 
 ```
-npm install github:eriksjaastad/site-tracking#v0.1.0
+npm install github:eriksjaastad/site-tracking#v0.2.0
 ```
 
 Every change a caller could notice ships as a new tag, and a tag is never moved, so a
@@ -55,7 +55,7 @@ pinned install does not change under you.
 Load GA4 (`gtag.js`) and `posthog-js` as usual, then:
 
 ```js
-import { track, visitorIds } from 'site-tracking';
+import { track, visitorIds } from '@eriksjaastad/site-tracking';
 
 button.addEventListener('click', () => track('cta_click', { cta: 'hero_start', page: '/' }));
 
@@ -69,7 +69,7 @@ when PostHog is blocked.
 ### Server
 
 ```js
-import { experiment, trackServer } from 'site-tracking/server';
+import { experiment, trackServer } from '@eriksjaastad/site-tracking/server';
 
 const variant = await experiment('landing-hero', visitorId, { apiKey: process.env.POSTHOG_KEY });
 
