@@ -4,7 +4,7 @@
 // A fully static site has no server of its own; this middleware is that server step.
 
 import { next, rewrite, waitUntil } from '@vercel/functions';
-import { experiment } from 'site-tracking/server';
+import { experiment } from '@eriksjaastad/site-tracking/server';
 
 export const config = { matcher: ['/'] }; // the page under test
 
